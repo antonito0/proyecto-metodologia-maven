@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Compilar, probar y empaquetar (mvn verify)
+        run: mvn -B verify
+
+      - name: Comprobar que existe el JAR final
+        run: |
+          ls -l target/gestor-torneos.jar
+          test -f target/gestor-torneos.jar
+
+      - name: Comprobar que el fat jar incluye Jackson
+        run: unzip -l target/gestor-torneos.jar | grep "com/fasterxml/jackson/databind/ObjectMapper.class"
+
+      - name: Ejecutar el JAR
+        run: java -jar target/gestor-torneos.jar
+
+      - name: Subir el JAR como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: gestor-torneos-jar
+          path: target/gestor-torneos.jar
