@@ -22,7 +22,7 @@ public class TorneoJson {
                 // JSON con sangrías, más fácil de leer
                 .enable(SerializationFeature.INDENT_OUTPUT)
                 // Si el JSON trae campos que la clase no conoce, no falla
-                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
     }
 
     /**
