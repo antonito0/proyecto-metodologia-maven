@@ -5,3 +5,6 @@ target/
 .classpath
 .project
 .settings/
+
+# Archivo que genera la demo al guardar el torneo
+torneo.json
