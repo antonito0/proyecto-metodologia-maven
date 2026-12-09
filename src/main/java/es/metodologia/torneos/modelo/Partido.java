@@ -49,4 +49,9 @@ public class Partido {
     public void setGolesVisitante(Integer golesVisitante) {
         this.golesVisitante = golesVisitante;
     }
+
+    /** Un partido está jugado cuando tiene los goles de los dos equipos. */
+    public boolean haSidoJugado() {
+        return golesLocal != null && golesVisitante != null;
+    }
 }
