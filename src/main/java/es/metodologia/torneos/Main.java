@@ -1,70 +1,61 @@
 package es.metodologia.torneos;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import es.metodologia.torneos.modelo.Equipo;
+import es.metodologia.torneos.modelo.FilaClasificacion;
 import es.metodologia.torneos.modelo.Jugador;
-import es.metodologia.torneos.modelo.Partido;
 import es.metodologia.torneos.modelo.Torneo;
+import es.metodologia.torneos.persistencia.TorneoJson;
+import java.nio.file.Path;
 
 /**
- * Punto de entrada. De momento demuestra que la dependencia Jackson está empaquetada
- * en el fat jar convirtiendo un torneo de ejemplo a JSON.
+ * Demostración automática: crea un torneo, genera el calendario, registra resultados,
+ * muestra la clasificación y guarda/carga el torneo en JSON (Jackson).
  */
 public class Main {
 
     public static void main(String[] args) throws Exception {
         Torneo torneo = new Torneo("Copa de Invierno");
+        torneo.agregarEquipo(equipo("Leones", "Ana", 10, "Marta", 9));
+        torneo.agregarEquipo(equipo("Halcones", "Luis", 7, "Pablo", 3));
+        torneo.agregarEquipo(equipo("Tigres", "Sara", 8, "Diego", 5));
+        torneo.agregarEquipo(equipo("Lobos", "Iker", 4, "Lucía", 11));
 
-        crearEquipo("Leones", "Ana", 10, torneo);
-        crearEquipo("Halcones", "Luis", 7, torneo);
-        crearEquipo("Tigres", "Marta", 9, torneo);
-        crearEquipo("Lobos", "Iker", 4, torneo);
+        torneo.generarCalendario();
+        System.out.println("Calendario generado: " + torneo.getPartidos().size() + " partidos");
 
-        generarCalendario("Leones", "Halcones", torneo);
-        generarCalendario("Leones", "Tigres", torneo);
-        generarCalendario("Leones", "Lobos", torneo);
-        generarCalendario("Halcones", "Tigres", torneo);
-        generarCalendario("Halcones", "Lobos", torneo);
-        generarCalendario("Tigres", "Lobos", torneo);
-        
-        registrarResultado ("Leones", "Halcones", 3, 1, torneo);
-        registrarResultado ("Tigres", "Lobos", 2, 4, torneo);
+        // Se juegan 4 de los 6 partidos; los otros 2 quedan pendientes
+        torneo.registrarResultado("Leones", "Halcones", 3, 1);
+        torneo.registrarResultado("Leones", "Tigres", 2, 2);
+        torneo.registrarResultado("Halcones", "Lobos", 0, 1);
+        torneo.registrarResultado("Tigres", "Lobos", 2, 4);
 
-        ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
-        System.out.println(mapper.writeValueAsString(torneo));
-    }
-
-    private static void crearEquipo(String nomE, String nomJ, int dorsal, Torneo t) {
-        Equipo e = new Equipo(nomE);
-        e.agregarJugador(new Jugador(nomJ, dorsal));
-        for (Equipo eq : t.getEquipos()) {
-            if (eq.getNombre().equals(e.getNombre())) {
-                throw new IllegalArgumentException("No pueden existir dos equipos con el mismo nombre.");
-            }
-            t.agregarEquipo(e);
+        // Una validación en acción: un equipo contra sí mismo
+        try {
+            torneo.registrarResultado("Leones", "Leones", 1, 0);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error controlado: " + e.getMessage());
         }
-    }
 
-    private static void generarCalendario(String local, String visitante, Torneo torneo) {
-        if (!local.equals(visitante)) {
-            torneo.getPartidos().add(new Partido(local, visitante));
-        } else {
-            throw new IllegalArgumentException("Un equipo no puede jugar contra sí mismo.");
-        }    
-    }
-
-    private static void registrarResultado (String local, String visitante, int golesLocal, int golesVisitante, Torneo torneo) {
-        for (Partido p : torneo.getPartidos()) {
-            if (golesLocal < 0 || golesVisitante < 0) {
-                 throw new IllegalArgumentException("Los goles no pueden ser negativos.");
-            } else if (p.getLocal().equals(local) && p.getVisitante().equals(visitante)) {
-                if (p.getGolesLocal() != null || p.getGolesVisitante() != null) {
-                    throw new IllegalArgumentException("Este partido ya se ha jugado");
-                }
-                p.setGolesLocal(golesLocal);
-                p.setGolesVisitante(golesVisitante);
-            }
+        System.out.println("\nClasificación:");
+        for (FilaClasificacion fila : torneo.obtenerClasificacion()) {
+            System.out.println(fila);
         }
+
+        // Guardar y volver a cargar con Jackson
+        TorneoJson json = new TorneoJson();
+        Path archivo = Path.of("torneo.json");
+        json.guardar(torneo, archivo);
+        Torneo cargado = json.cargar(archivo);
+        System.out.println("\nTorneo guardado en " + archivo.toAbsolutePath());
+        System.out.println("Cargado de nuevo: " + cargado.getNombre() + " con "
+                + cargado.getEquipos().size() + " equipos y "
+                + cargado.getPartidos().size() + " partidos");
+    }
+
+    private static Equipo equipo(String nombre, String jugador1, int dorsal1, String jugador2, int dorsal2) {
+        Equipo equipo = new Equipo(nombre);
+        equipo.agregarJugador(new Jugador(jugador1, dorsal1));
+        equipo.agregarJugador(new Jugador(jugador2, dorsal2));
+        return equipo;
     }
 }
